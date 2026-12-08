@@ -1,0 +1,7 @@
+[package]
+name = "day01"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+demo_core.workspace = true

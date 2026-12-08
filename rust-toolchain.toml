@@ -1,0 +1,5 @@
+# Use the MSVC toolchain for this project (best debugger support in VS Code on Windows),
+# without changing the global rustup default.
+[toolchain]
+channel = "stable-x86_64-pc-windows-msvc"
+components = ["clippy", "rustfmt"]

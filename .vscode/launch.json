@@ -1,0 +1,27 @@
+{
+  // F5 builds the workspace, asks which app to run, and starts it in the debugger.
+  // Add new apps to the "options" list at the bottom.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug app",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/${input:app}.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "environment": [{ "name": "RUST_BACKTRACE", "value": "1" }],
+      "console": "integratedTerminal",
+      "preLaunchTask": "cargo build"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "app",
+      "type": "pickString",
+      "description": "Which app to debug?",
+      "options": ["day01"],
+      "default": "day01"
+    }
+  ]
+}
