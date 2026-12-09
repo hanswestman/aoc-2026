@@ -319,6 +319,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "day02"
+version = "0.1.0"
+dependencies = [
+ "demo_core",
+]
+
+[[package]]
 name = "demo_core"
 version = "0.1.0"
 dependencies = [

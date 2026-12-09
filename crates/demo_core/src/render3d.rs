@@ -12,7 +12,9 @@ use bytemuck::{Pod, Zeroable};
 use glam::{vec2, vec3, Mat3, Mat4, Quat, Vec2, Vec3, Vec4};
 use glow::HasContext;
 
-use crate::{color::Color, gl::shader::Shader, gl::texture::Texture, input::Input, input::MouseButton};
+use crate::{
+    color::Color, gl::shader::Shader, gl::texture::Texture, input::Input, input::MouseButton,
+};
 
 // ------------------------------------------------------------------------------- mesh
 
@@ -55,9 +57,17 @@ impl Mesh {
             let ebo = gl.create_buffer().map_err(|e| anyhow!(e))?;
             gl.bind_vertex_array(Some(vao));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
-            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytemuck::cast_slice(vertices), glow::STATIC_DRAW);
+            gl.buffer_data_u8_slice(
+                glow::ARRAY_BUFFER,
+                bytemuck::cast_slice(vertices),
+                glow::STATIC_DRAW,
+            );
             gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(ebo));
-            gl.buffer_data_u8_slice(glow::ELEMENT_ARRAY_BUFFER, bytemuck::cast_slice(indices), glow::STATIC_DRAW);
+            gl.buffer_data_u8_slice(
+                glow::ELEMENT_ARRAY_BUFFER,
+                bytemuck::cast_slice(indices),
+                glow::STATIC_DRAW,
+            );
             let stride = std::mem::size_of::<Vertex3D>() as i32;
             gl.enable_vertex_attrib_array(0);
             gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, stride, 0);
@@ -66,7 +76,13 @@ impl Mesh {
             gl.enable_vertex_attrib_array(2);
             gl.vertex_attrib_pointer_f32(2, 2, glow::FLOAT, false, stride, 24);
             gl.bind_vertex_array(None);
-            Ok(Self(Rc::new(MeshInner { gl: gl.clone(), vao, vbo, ebo, index_count: indices.len() as i32 })))
+            Ok(Self(Rc::new(MeshInner {
+                gl: gl.clone(),
+                vao,
+                vbo,
+                ebo,
+                index_count: indices.len() as i32,
+            })))
         }
     }
 
@@ -80,7 +96,15 @@ impl Mesh {
     pub fn plane(gl: &Rc<glow::Context>, size: f32) -> Result<Self> {
         let mut v = Vec::new();
         let mut i = Vec::new();
-        push_face(&mut v, &mut i, Vec3::Y, Vec3::X, Vec3::NEG_Z, size, Vec3::ZERO);
+        push_face(
+            &mut v,
+            &mut i,
+            Vec3::Y,
+            Vec3::X,
+            Vec3::NEG_Z,
+            size,
+            Vec3::ZERO,
+        );
         Self::new(gl, &v, &i)
     }
 
@@ -93,9 +117,13 @@ impl Mesh {
     /// Load every object in an OBJ file as its own mesh. Missing normals are computed.
     pub fn load_obj(gl: &Rc<glow::Context>, path: impl AsRef<Path>) -> Result<Vec<Self>> {
         let path = path.as_ref();
-        let opts = tobj::LoadOptions { single_index: true, triangulate: true, ..Default::default() };
-        let (models, _materials) =
-            tobj::load_obj(path, &opts).with_context(|| format!("failed to load OBJ {}", path.display()))?;
+        let opts = tobj::LoadOptions {
+            single_index: true,
+            triangulate: true,
+            ..Default::default()
+        };
+        let (models, _materials) = tobj::load_obj(path, &opts)
+            .with_context(|| format!("failed to load OBJ {}", path.display()))?;
         models
             .iter()
             .map(|m| {
@@ -110,12 +138,24 @@ impl Mesh {
     }
 }
 
-fn push_face(v: &mut Vec<Vertex3D>, idx: &mut Vec<u32>, n: Vec3, right: Vec3, up: Vec3, size: f32, offset: Vec3) {
+fn push_face(
+    v: &mut Vec<Vertex3D>,
+    idx: &mut Vec<u32>,
+    n: Vec3,
+    right: Vec3,
+    up: Vec3,
+    size: f32,
+    offset: Vec3,
+) {
     // right × up == n, so corners in (right, up) order are counter-clockwise seen from outside.
     let base = v.len() as u32;
     for (cu, cv) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
         let p = offset + (right * (cu * 2.0 - 1.0) + up * (cv * 2.0 - 1.0)) * (size / 2.0);
-        v.push(Vertex3D { position: p.into(), normal: n.into(), uv: [cu, 1.0 - cv] });
+        v.push(Vertex3D {
+            position: p.into(),
+            normal: n.into(),
+            uv: [cu, 1.0 - cv],
+        });
     }
     idx.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
 }
@@ -167,9 +207,17 @@ fn obj_geometry(mesh: &tobj::Mesh) -> (Vec<Vertex3D>, Vec<u32>) {
     let count = mesh.positions.len() / 3;
     let mut v: Vec<Vertex3D> = (0..count)
         .map(|k| Vertex3D {
-            position: [mesh.positions[3 * k], mesh.positions[3 * k + 1], mesh.positions[3 * k + 2]],
+            position: [
+                mesh.positions[3 * k],
+                mesh.positions[3 * k + 1],
+                mesh.positions[3 * k + 2],
+            ],
             normal: if mesh.normals.len() >= 3 * (k + 1) {
-                [mesh.normals[3 * k], mesh.normals[3 * k + 1], mesh.normals[3 * k + 2]]
+                [
+                    mesh.normals[3 * k],
+                    mesh.normals[3 * k + 1],
+                    mesh.normals[3 * k + 2],
+                ]
             } else {
                 [0.0; 3]
             },
@@ -189,9 +237,13 @@ fn obj_geometry(mesh: &tobj::Mesh) -> (Vec<Vertex3D>, Vec<u32>) {
 
 pub(crate) fn compute_smooth_normals(v: &mut [Vertex3D], indices: &[u32]) {
     let mut acc = vec![Vec3::ZERO; v.len()];
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let [a, b, c] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
-        let (pa, pb, pc) = (Vec3::from(v[a].position), Vec3::from(v[b].position), Vec3::from(v[c].position));
+        let (pa, pb, pc) = (
+            Vec3::from(v[a].position),
+            Vec3::from(v[b].position),
+            Vec3::from(v[c].position),
+        );
         let n = (pb - pa).cross(pc - pa); // area-weighted
         acc[a] += n;
         acc[b] += n;
@@ -217,16 +269,27 @@ pub struct Material {
 
 impl Default for Material {
     fn default() -> Self {
-        Self { color: Color::WHITE, texture: None, specular: 0.3, shininess: 32.0 }
+        Self {
+            color: Color::WHITE,
+            texture: None,
+            specular: 0.3,
+            shininess: 32.0,
+        }
     }
 }
 
 impl Material {
     pub fn color(color: Color) -> Self {
-        Self { color, ..Default::default() }
+        Self {
+            color,
+            ..Default::default()
+        }
     }
     pub fn textured(texture: Texture) -> Self {
-        Self { texture: Some(texture), ..Default::default() }
+        Self {
+            texture: Some(texture),
+            ..Default::default()
+        }
     }
 }
 
@@ -240,13 +303,20 @@ pub struct Transform {
 
 impl Default for Transform {
     fn default() -> Self {
-        Self { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE }
+        Self {
+            position: Vec3::ZERO,
+            rotation: Quat::IDENTITY,
+            scale: Vec3::ONE,
+        }
     }
 }
 
 impl Transform {
     pub fn from_position(position: Vec3) -> Self {
-        Self { position, ..Default::default() }
+        Self {
+            position,
+            ..Default::default()
+        }
     }
     pub fn with_rotation(mut self, rotation: Quat) -> Self {
         self.rotation = rotation;
@@ -317,7 +387,13 @@ pub struct OrbitCamera {
 
 impl Default for OrbitCamera {
     fn default() -> Self {
-        Self { target: Vec3::ZERO, yaw: 0.0, pitch: 0.35, distance: 5.0, sensitivity: 0.008 }
+        Self {
+            target: Vec3::ZERO,
+            yaw: 0.0,
+            pitch: 0.35,
+            distance: 5.0,
+            sensitivity: 0.008,
+        }
     }
 }
 
@@ -335,25 +411,51 @@ impl OrbitCamera {
     }
 
     pub fn camera(&self) -> Camera3D {
-        let dir = vec3(self.pitch.cos() * self.yaw.sin(), self.pitch.sin(), self.pitch.cos() * self.yaw.cos());
-        Camera3D { position: self.target + dir * self.distance, target: self.target, ..Default::default() }
+        let dir = vec3(
+            self.pitch.cos() * self.yaw.sin(),
+            self.pitch.sin(),
+            self.pitch.cos() * self.yaw.cos(),
+        );
+        Camera3D {
+            position: self.target + dir * self.distance,
+            target: self.target,
+            ..Default::default()
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug)]
 pub enum Light {
     /// Sun-like light from a direction (pointing from the light towards the scene).
-    Directional { direction: Vec3, color: Color, intensity: f32 },
+    Directional {
+        direction: Vec3,
+        color: Color,
+        intensity: f32,
+    },
     /// Light bulb at a position, fading out to zero at `range`.
-    Point { position: Vec3, color: Color, intensity: f32, range: f32 },
+    Point {
+        position: Vec3,
+        color: Color,
+        intensity: f32,
+        range: f32,
+    },
 }
 
 impl Light {
     pub fn directional(direction: Vec3, color: Color, intensity: f32) -> Self {
-        Light::Directional { direction: direction.normalize_or(Vec3::NEG_Y), color, intensity }
+        Light::Directional {
+            direction: direction.normalize_or(Vec3::NEG_Y),
+            color,
+            intensity,
+        }
     }
     pub fn point(position: Vec3, color: Color, intensity: f32, range: f32) -> Self {
-        Light::Point { position, color, intensity, range }
+        Light::Point {
+            position,
+            color,
+            intensity,
+            range,
+        }
     }
 }
 
@@ -455,7 +557,11 @@ impl Renderer3D {
             white,
             commands: Vec::new(),
             camera: Camera3D::default(),
-            lights: vec![Light::directional(vec3(-0.4, -1.0, -0.6), Color::WHITE, 0.9)],
+            lights: vec![Light::directional(
+                vec3(-0.4, -1.0, -0.6),
+                Color::WHITE,
+                0.9,
+            )],
             ambient: Color::rgb(0.15, 0.15, 0.18),
         })
     }
@@ -467,7 +573,11 @@ impl Renderer3D {
 
     /// Like [`Self::draw`] with a raw model matrix (for hierarchies, e.g. `parent * child`).
     pub fn draw_matrix(&mut self, mesh: &Mesh, material: &Material, model: Mat4) {
-        self.commands.push(DrawCommand { mesh: mesh.clone(), material: material.clone(), model });
+        self.commands.push(DrawCommand {
+            mesh: mesh.clone(),
+            material: material.clone(),
+            model,
+        });
     }
 
     /// Screen position (logical pixels) of a world point, e.g. to put a 2D label on a 3D object.
@@ -478,7 +588,10 @@ impl Renderer3D {
             return None;
         }
         let ndc = clip.truncate() / clip.w;
-        Some(vec2((ndc.x + 1.0) / 2.0 * screen_size.x, (1.0 - ndc.y) / 2.0 * screen_size.y))
+        Some(vec2(
+            (ndc.x + 1.0) / 2.0 * screen_size.x,
+            (1.0 - ndc.y) / 2.0 * screen_size.y,
+        ))
     }
 
     pub(crate) fn begin_frame(&mut self) {
@@ -504,17 +617,29 @@ impl Renderer3D {
         s.set_i32("u_tex", 0);
         s.set_mat4("u_view_proj", &self.camera.view_projection(aspect));
         s.set_vec3("u_camera_pos", self.camera.position);
-        s.set_vec3("u_ambient", vec3(self.ambient.r, self.ambient.g, self.ambient.b));
+        s.set_vec3(
+            "u_ambient",
+            vec3(self.ambient.r, self.ambient.g, self.ambient.b),
+        );
 
         let (mut dirs, mut points) = (0usize, 0usize);
         for light in &self.lights {
             match *light {
-                Light::Directional { direction, color, intensity } if dirs < MAX_DIR_LIGHTS => {
+                Light::Directional {
+                    direction,
+                    color,
+                    intensity,
+                } if dirs < MAX_DIR_LIGHTS => {
                     s.set_vec3(&format!("u_dir_direction[{dirs}]"), direction);
                     s.set_vec3(&format!("u_dir_color[{dirs}]"), rgb(color) * intensity);
                     dirs += 1;
                 }
-                Light::Point { position, color, intensity, range } if points < MAX_POINT_LIGHTS => {
+                Light::Point {
+                    position,
+                    color,
+                    intensity,
+                    range,
+                } if points < MAX_POINT_LIGHTS => {
                     s.set_vec3(&format!("u_point_position[{points}]"), position);
                     s.set_vec3(&format!("u_point_color[{points}]"), rgb(color) * intensity);
                     s.set_f32(&format!("u_point_range[{points}]"), range.max(1e-3));
@@ -529,7 +654,10 @@ impl Renderer3D {
         for cmd in &self.commands {
             let m = &cmd.material;
             s.set_mat4("u_model", &cmd.model);
-            s.set_mat3("u_normal_matrix", &Mat3::from_mat4(cmd.model).inverse().transpose());
+            s.set_mat3(
+                "u_normal_matrix",
+                &Mat3::from_mat4(cmd.model).inverse().transpose(),
+            );
             s.set_vec4("u_color", Vec4::from(m.color.to_array()));
             s.set_f32("u_specular", m.specular);
             s.set_f32("u_shininess", m.shininess.max(1.0));
@@ -537,7 +665,12 @@ impl Renderer3D {
             unsafe {
                 gl.bind_texture(glow::TEXTURE_2D, Some(tex.raw()));
                 gl.bind_vertex_array(Some(cmd.mesh.0.vao));
-                gl.draw_elements(glow::TRIANGLES, cmd.mesh.0.index_count, glow::UNSIGNED_INT, 0);
+                gl.draw_elements(
+                    glow::TRIANGLES,
+                    cmd.mesh.0.index_count,
+                    glow::UNSIGNED_INT,
+                    0,
+                );
             }
         }
         unsafe {
@@ -562,7 +695,10 @@ mod tests {
         let (v, i) = cube_geometry();
         assert_eq!((v.len(), i.len()), (24, 36));
         for tri in i.chunks_exact(3) {
-            let p: Vec<Vec3> = tri.iter().map(|&k| Vec3::from(v[k as usize].position)).collect();
+            let p: Vec<Vec3> = tri
+                .iter()
+                .map(|&k| Vec3::from(v[k as usize].position))
+                .collect();
             let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize();
             assert!(n.abs_diff_eq(Vec3::from(v[tri[0] as usize].normal), 1e-5));
         }

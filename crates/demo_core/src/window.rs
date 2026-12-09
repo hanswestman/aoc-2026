@@ -249,7 +249,9 @@ impl<A: App> Running<A> {
         for y in (0..height as usize).rev() {
             flipped.extend(
                 pixels[y * row..(y + 1) * row]
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .flat_map(|p| [p[0], p[1], p[2], 255]),
             );
         }
