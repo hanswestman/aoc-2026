@@ -27,7 +27,19 @@ fn main() -> Result<()> {
 }
 
 fn run_and_print_results(input: &str) {
-    let colors: Vec<char> = input.chars().collect();
+    let mut colors: Vec<char> = input.chars().collect();
+
+    let part1_steps = get_steps(&colors);
+
+    colors.sort_by_key(get_waypoint_sort_from_color);
+
+    let part2_steps = get_steps(&colors);
+
+    println!("Part 1: {}", part1_steps);
+    println!("Part 2: {}", part2_steps);
+}
+
+fn get_steps(colors: &[char]) -> i32 {
     let mut steps_taken = 0;
     let mut current_color_index = 0;
 
@@ -45,7 +57,7 @@ fn run_and_print_results(input: &str) {
         current_color_index = next_color_index;
     }
 
-    println!("Part 1: {}", steps_taken);
+    steps_taken
 }
 
 fn get_waypoint_index_from_color(color: &char) -> i32 {
@@ -53,4 +65,11 @@ fn get_waypoint_index_from_color(color: &char) -> i32 {
         HashMap::from([('r', 0), ('o', 1), ('y', 2), ('g', 3), ('b', 4), ('v', 5)]);
 
     waypoint_color_index.get(color).cloned().unwrap()
+}
+
+fn get_waypoint_sort_from_color(color: &char) -> i32 {
+    let waypoint_color_sort =
+        HashMap::from([('r', 0), ('o', 5), ('y', 42), ('g', 3), ('b', 2), ('v', 1)]);
+
+    waypoint_color_sort.get(color).cloned().unwrap()
 }
