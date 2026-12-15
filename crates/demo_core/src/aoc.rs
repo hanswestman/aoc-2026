@@ -11,7 +11,7 @@ use crate::{
 };
 
 /// Read `inputs/dayNN.txt` (e.g. `read_input(5)` → `inputs/day05.txt`).
-pub fn read_input(day: u32) -> Result<String> {
+pub fn read_input(day: i64) -> Result<String> {
     read_input_file(format!("day{day:02}.txt"))
 }
 
@@ -39,17 +39,17 @@ pub const DIRS8: [(i64, i64); 8] = [
 /// can go out of bounds safely (`get` returns `None`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Grid<T> {
-    pub width: usize,
-    pub height: usize,
+    pub width: i64,
+    pub height: i64,
     pub cells: Vec<T>,
 }
 
 impl<T: Clone> Grid<T> {
-    pub fn new(width: usize, height: usize, fill: T) -> Self {
+    pub fn new(width: i64, height: i64, fill: T) -> Self {
         Self {
             width,
             height,
-            cells: vec![fill; width * height],
+            cells: vec![fill; (width * height) as usize],
         }
     }
 }
@@ -75,24 +75,23 @@ impl<T> Grid<T> {
             }
         }
         Self {
-            width,
-            height: rows.len(),
+            width: width as i64,
+            height: rows.len() as i64,
             cells,
         }
     }
 
     pub fn in_bounds(&self, x: i64, y: i64) -> bool {
-        x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height
+        x >= 0 && y >= 0 && x < self.width && y < self.height
     }
-    fn index(&self, x: i64, y: i64) -> Option<usize> {
-        self.in_bounds(x, y)
-            .then(|| y as usize * self.width + x as usize)
+    fn index(&self, x: i64, y: i64) -> Option<i64> {
+        self.in_bounds(x, y).then(|| y * self.width + x)
     }
     pub fn get(&self, x: i64, y: i64) -> Option<&T> {
-        self.index(x, y).map(|i| &self.cells[i])
+        self.index(x, y).map(|i| &self.cells[i as usize])
     }
     pub fn get_mut(&mut self, x: i64, y: i64) -> Option<&mut T> {
-        self.index(x, y).map(|i| &mut self.cells[i])
+        self.index(x, y).map(|i| &mut self.cells[i as usize])
     }
     /// Set a cell; out-of-bounds writes are ignored.
     pub fn set(&mut self, x: i64, y: i64, value: T) {
@@ -119,7 +118,7 @@ impl<T> Grid<T> {
         self.cells
             .iter()
             .enumerate()
-            .map(|(i, c)| ((i % self.width) as i64, (i / self.width) as i64, c))
+            .map(|(i, c)| (i as i64 % self.width, i as i64 / self.width, c))
     }
     /// Position of the first cell matching `pred`.
     pub fn find(&self, pred: impl Fn(&T) -> bool) -> Option<(i64, i64)> {

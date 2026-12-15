@@ -27,7 +27,7 @@
       "id": "app",
       "type": "pickString",
       "description": "Which app to run?",
-      "options": ["day01", "day02"],
+      "options": ["day01", "day02", "day03"],
       "default": "day01"
     }
   ]
